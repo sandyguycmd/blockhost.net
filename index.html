@@ -1,584 +1,97 @@
 
-<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#0b0f17">
-  <meta name="description" content="BlockHost game server hosting dashboard">
-  <title>BlockHost — Game Server Hosting</title>
-  <link rel="stylesheet" href="style.css">
-
-  <style>
-    #createServerDialog {
-      position: fixed;
-      inset: 0;
-      z-index: 1000;
-      display: grid;
-      place-items: center;
-      padding: 20px;
-      background: rgba(0, 0, 0, .78);
-      backdrop-filter: blur(5px);
-      overflow-y: auto;
-    }
-
-    #createServerDialog[hidden] {
-      display: none !important;
-    }
-
-    #createServerForm {
-      width: min(100%, 560px);
-      max-height: 90vh;
-      overflow-y: auto;
-      display: grid;
-      gap: 13px;
-      padding: 25px;
-      background: #131a26;
-      border: 1px solid #344765;
-      border-radius: 14px;
-      box-shadow: 0 25px 80px #000b;
-    }
-
-    #createServerForm h2 {
-      font-size: 22px;
-    }
-
-    #createServerForm > input:not([type="checkbox"]),
-    #createServerForm > select {
-      width: 100%;
-      padding: 12px;
-      color: #e7edf7;
-      background: #080c13;
-      border: 1px solid #243149;
-      border-radius: 7px;
-    }
-
-    #createServerForm button {
-      padding: 11px 14px;
-      color: white;
-      background: #397df0;
-      border: 0;
-      border-radius: 7px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-
-    #createServerForm button[type="button"] {
-      background: #26364d;
-    }
-
-    #createServerForm button:disabled {
-      opacity: .5;
-      cursor: not-allowed;
-    }
-
-    .demo-notice {
-      padding: 13px;
-      color: #f5d69a;
-      background: #332817;
-      border: 1px solid #795b2b;
-      border-radius: 8px;
-      font-size: 12px;
-      line-height: 1.7;
-    }
-
-    .demo-label {
-      display: inline-block;
-      margin-left: 7px;
-      padding: 3px 7px;
-      color: #f5d69a;
-      background: #49371d;
-      border: 1px solid #795b2b;
-      border-radius: 5px;
-      font-size: 9px;
-      font-weight: 800;
-      letter-spacing: .7px;
-      vertical-align: middle;
-    }
-
-    .demo-server-notice {
-      margin-top: 12px;
-      padding: 10px;
-      color: #f5d69a;
-      background: #332817;
-      border: 1px solid #795b2b;
-      border-radius: 7px;
-      font-size: 11px;
-    }
-
-    #eulaAccepted {
-      accent-color: #4789fa;
-    }
-
-    #createServerForm label {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      color: #b8c5d8;
-      font-size: 12px;
-    }
-
-    .plan-selection {
-      display: grid;
-      gap: 10px;
-    }
-
-    .plan-selection-title {
-      color: #e7edf7;
-      font-size: 13px;
-      font-weight: 700;
-    }
-
-    .plan-list {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
-      gap: 10px;
-    }
-
-    .plan-option {
-      display: grid;
-      gap: 8px;
-      padding: 14px;
-      text-align: left;
-      color: #e7edf7;
-      background: #0b111c !important;
-      border: 1px solid #2b3b54 !important;
-      border-radius: 9px !important;
-      cursor: pointer;
-    }
-
-    .plan-option.selected {
-      border-color: #4789fa !important;
-      box-shadow: 0 0 0 1px #4789fa;
-      background: #14233a !important;
-    }
-
-    .plan-option strong {
-      font-size: 15px;
-    }
-
-    .plan-option .plan-price {
-      color: #8db7ff;
-      font-size: 18px;
-      font-weight: 800;
-    }
-
-    .plan-option small {
-      color: #aab8ca;
-      line-height: 1.5;
-    }
-
-    .plan-option .plan-demo {
-      color: #f5d69a;
-      font-size: 9px;
-      letter-spacing: .7px;
-    }
-
-    .plan-empty,
-    .plan-loading {
-      padding: 14px;
-      color: #aab8ca;
-      background: #0b111c;
-      border: 1px solid #2b3b54;
-      border-radius: 8px;
-      font-size: 12px;
-    }
-
-    .selected-plan-info {
-      padding: 12px;
-      color: #c9d8ed;
-      background: #101e31;
-      border: 1px solid #2c4a70;
-      border-radius: 8px;
-      font-size: 12px;
-      line-height: 1.6;
-    }
-  </style>
-</head>
-
-<body>
-<div class="shell">
-
-  <header class="topbar">
-    <a class="brand" href="#" id="brandHome">
-      <span class="brand-icon">B</span>Block<span>Host</span>
-    </a>
-
-    <nav class="top-actions">
-      <a class="home-link" href="#" id="homeLink">Home</a>
-
-      <div class="menu-wrap" id="serverMenu" hidden>
-        <button class="my-servers" id="myServersBtn" aria-expanded="false">
-          ▦ &nbsp; My Servers <span>⌄</span>
-        </button>
-        <div class="dropdown" id="serversDropdown" hidden>
-          <div class="dropdown-title">My servers</div>
-          <div id="dropdownServers"></div>
-        </div>
-      </div>
-
-      <button class="open-panel" id="adminOpenBtn" hidden>Admin Panel</button>
-      <button class="open-panel" id="loginOpenBtn">Login</button>
-      <button class="open-panel" id="registerOpenBtn">Register</button>
-      <button class="open-panel" id="logoutBtn" hidden>Logout</button>
-      <div class="avatar" id="avatar">?</div>
-    </nav>
-  </header>
-
-  <main id="authView" hidden>
-    <section class="overview">
-      <div class="section-head">
-        <div>
-          <div class="eyebrow">BLOCKHOST ACCOUNT</div>
-          <h2 id="authTitle">Login</h2>
-          <p>Sign in to manage your game servers.</p>
-        </div>
-      </div>
-
-      <form id="authForm" class="console-form">
-        <input id="usernameInput" placeholder="Username"
-          minlength="3" maxlength="20" required autocomplete="username">
-
-        <input id="passwordInput" type="password"
-          placeholder="Password" minlength="12" maxlength="128"
-          required autocomplete="current-password">
-
-        <button type="submit" id="authSubmit">Login</button>
-      </form>
-
-      <p id="authMessage" role="status"></p>
-      <button class="open-panel" id="switchAuthBtn">
-        Create an account
-      </button>
-    </section>
-  </main>
-
-  <main id="homeView">
-    <section class="hero">
-      <div class="hero-copy">
-        <div class="eyebrow">YOUR GAME SERVER SPACE</div>
-        <h1>Make room for<br><span>your next adventure.</span></h1>
-        <p>
-          Create and manage your game servers with BlockHost.
-          A simple control center for your gaming community.
-        </p>
-        <button class="primary" id="heroServersBtn">
-          Explore my servers <span>→</span>
-        </button>
-      </div>
-
-      <div class="hero-graphic" aria-hidden="true">
-        <div class="ring ring-a"></div>
-        <div class="ring ring-b"></div>
-        <div class="cube"><i></i><b></b><em></em></div>
-        <div class="float float-top">● &nbsp; BlockHost</div>
-        <div class="float float-bottom">▥ &nbsp; Server overview</div>
-      </div>
-    </section>
-
-    <section class="overview" id="serverOverview">
-      <div class="section-head">
-        <div>
-          <div class="eyebrow">CONTROL CENTER</div>
-          <h2>Your servers</h2>
-          <p id="serverSubtitle">Log in to view your servers.</p>
-        </div>
-        <span class="example-tag" id="connectionTag">NOT CONNECTED</span>
-      </div>
-
-      <div class="demo-notice" style="margin-bottom:16px">
-        DEMO MODE: Server creation is for testing only.
-        No payment is taken and no real game server or hosting resources
-        are created.
-      </div>
-
-      <div class="server-grid" id="serverGrid">
-        <article class="add-card" id="loginCard">
-          <span class="plus">+</span>
-          <b>Login to BlockHost</b>
-          <small>Sign in to access your servers.</small>
-        </article>
-      </div>
-    </section>
-
-    <footer>
-      <span>© 2026 BlockHost</span>
-      <span>Game server management</span>
-    </footer>
-  </main>
-
-  <main id="panelView" hidden>
-    <div class="breadcrumb">
-      <button id="backHomeBtn">← Back to dashboard</button>
-      <span>/</span>
-      <span id="crumbName">Server</span>
-    </div>
-
-    <div class="panel-layout">
-      <aside class="sidebar">
-        <div class="sidebar-logo">B</div>
-        <b id="sidebarName">Server</b>
-        <small>BlockHost server</small>
-
-        <div class="side-rule"></div>
-        <label>SERVER MENU</label>
-
-        <a class="side-link selected" href="#panelOverview">▦ &nbsp; Overview</a>
-        <a class="side-link" href="#console">⌘ &nbsp; Console</a>
-
-        <div class="sidebar-foot">
-          <i class="dot offline" id="sideDot"></i>
-          <span id="sideStatus">Offline</span>
-        </div>
-      </aside>
-
-      <section class="panel-content" id="panelOverview">
-        <div class="panel-title">
-          <div>
-            <div class="eyebrow">SERVER CONTROL PANEL</div>
-            <h1 id="panelName">Server</h1>
-            <p id="panelMeta">Loading server information...</p>
-          </div>
-          <span class="status large offline" id="statusBadge">
-            <i></i> Offline
-          </span>
-        </div>
-
-        <div class="power-card">
-          <div>
-            <h2>Power controls</h2>
-            <p>Manage your game server.</p>
-          </div>
-          <div class="power-actions">
-            <button class="start" id="startBtn">Start</button>
-            <button class="stop" id="stopBtn">Stop</button>
-          </div>
-        </div>
-
-        <div class="stat-grid">
-          <div class="stat">
-            <div><span>CPU usage</span><b id="cpuText">--</b></div>
-            <div class="bar"><i id="cpuBar" style="width:0%"></i></div>
-          </div>
-          <div class="stat">
-            <div><span>Memory</span><b id="ramText">--</b></div>
-            <div class="bar"><i id="ramBar" style="width:0%"></i></div>
-          </div>
-          <div class="stat">
-            <div><span>Storage</span><b id="diskText">--</b></div>
-            <div class="bar"><i id="diskBar" style="width:0%"></i></div>
-          </div>
-        </div>
-
-        <div class="console-card" id="console">
-          <div class="console-head">
-            <div>
-              <h2>Server console</h2>
-              <p>Recent server output.</p>
-            </div>
-            <span class="live"><i></i> DEMO</span>
-          </div>
-          <pre id="consoleLog">Demo server console is not connected.</pre>
-          <button class="open-panel" id="refreshLogsBtn">Refresh logs</button>
-        </div>
-
-        <p class="demo-warning" id="panelMessage">
-          DEMO SERVER: This is only a local preview. No real server exists.
-        </p>
-      </section>
-    </div>
-  </main>
-
-  <!-- ADMIN PANEL -->
-  <main id="adminView" hidden>
-    <div class="breadcrumb">
-      <button id="adminBackBtn">← Back to website</button>
-      <span>/</span>
-      <span>Admin Panel</span>
-    </div>
-
-    <section class="overview">
-      <div class="section-head">
-        <div>
-          <div class="eyebrow">BLOCKHOST CONTROL CENTER</div>
-          <h2>Admin Dashboard</h2>
-          <p id="adminWelcome">Administrator area</p>
-        </div>
-        <span class="example-tag connected">ADMIN ACCESS</span>
-      </div>
-
-      <div class="server-grid" id="adminStats">
-        <article class="stat">
-          <div><span>Users</span><b id="adminUsers">--</b></div>
-        </article>
-        <article class="stat">
-          <div><span>Servers</span><b id="adminServers">--</b></div>
-        </article>
-        <article class="stat">
-          <div><span>Plans</span><b id="adminPlansCount">--</b></div>
-        </article>
-        <article class="stat">
-          <div><span>Promo codes</span><b id="adminPromosCount">--</b></div>
-        </article>
-        <article class="stat">
-          <div><span>Node status</span><b id="adminNodeStatus">--</b></div>
-        </article>
-      </div>
-
-      <div class="console-card">
-        <div class="console-head">
-          <div>
-            <h2>Server plans</h2>
-            <p>Create and manage hosting packages.</p>
-          </div>
-        </div>
-
-        <form id="adminPlanForm" class="console-form">
-          <input type="hidden" id="adminPlanId">
-          <select id="adminPlanGame" required>
-            <option value="minecraft">Minecraft</option>
-            <option value="rust">Rust</option>
-          </select>
-          <input id="adminPlanName" placeholder="Plan name" maxlength="50" required>
-          <input id="adminPlanDescription" placeholder="Description" maxlength="500">
-          <input id="adminPlanPrice" type="number" min="0" step="0.01"
-            placeholder="Price (€)" required>
-          <input id="adminPlanMemory" type="number" min="512"
-            placeholder="Memory MB" required>
-          <input id="adminPlanStorage" type="number" min="1"
-            placeholder="Storage GB" required>
-          <button type="submit" id="adminPlanSubmit">Create plan</button>
-          <button type="button" class="open-panel" id="adminPlanCancel" hidden>
-            Cancel edit
-          </button>
-        </form>
-
-        <p id="adminPlanMessage" role="status"></p>
-        <div id="adminPlanList"></div>
-      </div>
-
-      <div class="console-card">
-        <div class="console-head">
-          <div>
-            <h2>Promo codes</h2>
-            <p>Create and manage discount codes.</p>
-          </div>
-        </div>
-
-        <form id="adminPromoForm" class="console-form">
-          <input type="hidden" id="adminPromoId">
-          <input id="adminPromoCode" placeholder="CODE" maxlength="30" required>
-          <input id="adminPromoDiscount" type="number" min="1" max="100"
-            placeholder="Discount %" required>
-          <input id="adminPromoMaxUses" type="number" min="1"
-            placeholder="Max uses (optional)">
-          <input id="adminPromoExpiry" type="date">
-          <button type="submit" id="adminPromoSubmit">Create promo</button>
-          <button type="button" class="open-panel" id="adminPromoCancel" hidden>
-            Cancel edit
-          </button>
-        </form>
-
-        <p id="adminPromoMessage" role="status"></p>
-        <div id="adminPromoList"></div>
-      </div>
-
-      <div class="console-card">
-        <div class="console-head">
-          <div>
-            <h2>Website settings</h2>
-            <p>Manage basic website information.</p>
-          </div>
-        </div>
-
-        <form id="adminSettingsForm" class="console-form">
-          <input id="adminSiteName" placeholder="Website name" maxlength="500">
-          <input id="adminDescription" placeholder="Description" maxlength="500">
-          <input id="adminAnnouncement" placeholder="Announcement" maxlength="500">
-          <button type="submit">Save settings</button>
-        </form>
-        <p id="adminSettingsMessage" role="status"></p>
-      </div>
-
-      <div class="console-card">
-        <div class="console-head">
-          <div>
-            <h2>Change admin password</h2>
-            <p>This action requires your founder authorization key.</p>
-          </div>
-        </div>
-
-        <form id="adminPasswordForm" class="console-form">
-          <input id="adminCurrentPassword" type="password"
-            placeholder="Current admin password" required>
-          <input id="adminNewPassword" type="password"
-            placeholder="New password (16–128 characters)"
-            minlength="16" maxlength="128" required>
-          <input id="adminFounderKey" type="password"
-            placeholder="Founder authorization key" required>
-          <button type="submit">Change password</button>
-        </form>
-        <p id="adminPasswordMessage" role="status"></p>
-      </div>
-
-      <p class="demo-warning" id="adminMessage" role="status"></p>
-    </section>
-  </main>
-
+<div class="panel-title">
+  <div>
+    <div class="eyebrow">SERVER CONTROL PANEL</div>
+    <h1 id="panelName">Server</h1>
+    <p id="panelMeta">Loading server information...</p>
+  </div>
+  <span class="status large offline" id="statusBadge">
+    <i></i> Offline
+  </span>
 </div>
 
-<div class="toast" id="toast" role="status"></div>
-
-<!-- CREATE DEMO SERVER -->
-<div id="createServerDialog" hidden>
-  <form id="createServerForm">
-    <h2>Create a server <span class="demo-label">DEMO</span></h2>
-
-    <div class="demo-notice">
-      <strong>Demo mode — no real server will be created.</strong><br>
-      This is a preview only. You will not be charged.
-      No payment is taken, no hosting resources are reserved,
-      and no Minecraft or Rust server is provisioned.
-    </div>
-
-    <label for="newServerGame">Choose your game</label>
-    <select id="newServerGame" required>
-      <option value="minecraft">Minecraft</option>
-      <option value="rust">Rust</option>
-    </select>
-
-    <div class="plan-selection">
-      <div class="plan-selection-title">Choose a plan</div>
-      <div id="planList" class="plan-list">
-        <div class="plan-loading">Select a game to load available plans.</div>
-      </div>
-    </div>
-
-    <div id="selectedPlanInfo" class="selected-plan-info" hidden></div>
-
-    <label for="newServerName">Server name</label>
-    <input id="newServerName" placeholder="Server name"
-      minlength="3" maxlength="24" required>
-
-    <div id="eulaField">
-      <label>
-        <input id="eulaAccepted" type="checkbox">
-        I accept the Minecraft EULA.
-      </label>
-    </div>
-
-    <button type="submit" id="createDemoServerBtn" disabled>
-      Create demo server
-    </button>
-
-    <button type="button" id="cancelCreateBtn">Cancel</button>
-
-    <p id="createMessage" role="status"></p>
-  </form>
+<!-- POWER CONTROLS -->
+<div class="power-card">
+  <div>
+    <h2>Power Controls</h2>
+    <p>Manage your game server.</p>
+  </div>
+  <div class="power-actions">
+    <button class="start" id="startBtn">Start</button>
+    <button class="stop" id="stopBtn">Stop</button>
+  </div>
 </div>
 
-<script src="api.js"></script>
-<script src="admin.js"></script>
-<script src="script.js"></script>
-</body>
-</html>
+<!-- RESOURCE OVERVIEW -->
+<h2 class="overview-heading">Resource Overview</h2>
+
+<div class="stat-grid">
+  <div class="stat">
+    <div><span>CPU Usage</span><b id="cpuText">Unavailable</b></div>
+    <div class="bar"><i id="cpuBar" style="width:0%"></i></div>
+  </div>
+
+  <div class="stat">
+    <div><span>Memory</span><b id="ramText">--</b></div>
+    <div class="bar"><i id="ramBar" style="width:0%"></i></div>
+  </div>
+
+  <div class="stat">
+    <div><span>Storage</span><b id="diskText">--</b></div>
+    <div class="bar"><i id="diskBar" style="width:0%"></i></div>
+  </div>
+
+  <div class="stat">
+    <div><span>Network In</span><b>Unavailable</b></div>
+    <div class="bar"><i style="width:0%"></i></div>
+  </div>
+
+  <div class="stat">
+    <div><span>Network Out</span><b>Unavailable</b></div>
+    <div class="bar"><i style="width:0%"></i></div>
+  </div>
+
+  <div class="stat">
+    <div><span>Uptime</span><b id="serverUptime">Offline</b></div>
+  </div>
+</div>
+
+<!-- SERVER INFORMATION -->
+<div class="console-card server-information">
+  <h2>Server Information</h2>
+
+  <div class="server-info-grid">
+    <div>
+      <span>Server Name</span>
+      <b id="infoServerName">--</b>
+    </div>
+    <div>
+      <span>Server ID</span>
+      <b id="infoServerId">--</b>
+    </div>
+    <div>
+      <span>Game</span>
+      <b id="infoGame">--</b>
+    </div>
+    <div>
+      <span>Plan</span>
+      <b id="infoPlan">--</b>
+    </div>
+    <div>
+      <span>Memory Allocation</span>
+      <b id="infoMemory">--</b>
+    </div>
+    <div>
+      <span>Storage Allocation</span>
+      <b id="infoStorage">--</b>
+    </div>
+    <div>
+      <span>Node</span>
+      <b id="infoNode">Not assigned</b>
+    </div>
+    <div>
+      <span>Server Address</span>
+      <b id="infoAddress">Not assigned</b>
+    </div>
+  </div>
+</div>
